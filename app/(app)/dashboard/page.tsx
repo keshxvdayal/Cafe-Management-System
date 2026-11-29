@@ -126,7 +126,7 @@ export default function Dashboard() {
 
       {/* Live strip */}
       <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
-        <Link href="/kitchen" className="card flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
+        <Link href="/kitchen" className="card flex items-center gap-4 p-5 transition hover:border-brand-sand hover:shadow-lg">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-wheat text-brand-brown"><ChefHat size={22} /></span>
           <div className="flex-1">
             <p className="text-sm text-brand-muted">In the kitchen right now</p>
@@ -138,7 +138,7 @@ export default function Dashboard() {
             <p><b className="text-[#15803d]">{kitchen.filter((o) => o.status === "ready").length}</b> ready</p>
           </div>
         </Link>
-        <Link href="/pos" className="card flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
+        <Link href="/pos" className="card flex items-center gap-4 p-5 transition hover:border-brand-sand hover:shadow-lg">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-red text-white"><ShoppingBag size={22} /></span>
           <div className="flex-1">
             <p className="text-sm text-brand-muted">Tables occupied</p>
@@ -146,7 +146,7 @@ export default function Dashboard() {
           </div>
           <ArrowRight size={18} className="text-brand-muted" />
         </Link>
-        <Link href="/vendors" className="card flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
+        <Link href="/vendors" className="card flex items-center gap-4 p-5 transition hover:border-brand-sand hover:shadow-lg">
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-wheat text-brand-brown"><Wallet size={22} /></span>
           <div className="flex-1">
             <p className="text-sm text-brand-muted">Still to pay vendors</p>

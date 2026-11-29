@@ -1,6 +1,7 @@
 "use client";
 
-import { Bike, CheckCheck, Clock, Flame, Maximize2, ShoppingBag, Timer, Utensils } from "lucide-react";
+import { Bell, BellOff, Bike, CheckCheck, Clock, Flame, Maximize2, ShoppingBag, Timer, Utensils } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNow } from "@/components/AppShell";
 import { paidToday } from "@/lib/metrics";
 import { useStore } from "@/lib/store";
@@ -12,6 +13,61 @@ const COLS: { status: OrderStatus; title: string; sub: string; next: OrderStatus
   { status: "preparing", title: "Cooking", sub: "Mark ready when plated", next: "ready", action: "Mark ready", head: "bg-[#C98A12]" },
   { status: "ready", title: "Ready to serve", sub: "Waiting for pickup", next: "served", action: "Picked up", head: "bg-[#178A5B]" },
 ];
+
+/** Two-note chime made with Web Audio, so no sound file is needed. */
+function chime(ctx: AudioContext) {
+  const t = ctx.currentTime;
+  [880, 1318.5].forEach((f, i) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + i * 0.18);
+    g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.18 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.18 + 0.5);
+    o.connect(g).connect(ctx.destination);
+    o.start(t + i * 0.18);
+    o.stop(t + i * 0.18 + 0.55);
+  });
+}
+
+const SOUND_KEY = "wafflesome-kitchen-sound";
+
+function useNewOrderChime(newIds: string[]) {
+  const [on, setOn] = useState(true);
+  const ctxRef = useRef<AudioContext | null>(null);
+  const seen = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    try { if (localStorage.getItem(SOUND_KEY) === "off") setOn(false); } catch { /* storage blocked */ }
+    // Browsers only allow audio after the user interacts with the page.
+    const unlock = () => {
+      if (!ctxRef.current) {
+        const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AC) ctxRef.current = new AC();
+      }
+      void ctxRef.current?.resume();
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
+  }, []);
+
+  useEffect(() => {
+    if (seen.current === null) { seen.current = new Set(newIds); return; } // don't ring for orders already on screen
+    const fresh = newIds.filter((id) => !seen.current!.has(id));
+    newIds.forEach((id) => seen.current!.add(id));
+    if (fresh.length && on && ctxRef.current?.state === "running") chime(ctxRef.current);
+  }, [newIds, on]);
+
+  const toggle = () => setOn((v) => {
+    const next = !v;
+    try { localStorage.setItem(SOUND_KEY, next ? "on" : "off"); } catch { /* storage blocked */ }
+    if (next && ctxRef.current) chime(ctxRef.current);
+    return next;
+  });
+  return { on, toggle };
+}
 
 function Ticket({ o, col, now }: { o: Order; col: (typeof COLS)[number]; now: number }) {
   const menu = useStore((s) => s.menu);
@@ -59,6 +115,9 @@ export default function Kitchen() {
   const done = paidToday(orders, now).filter((o) => o.readyAt);
   const avgPrep = done.length ? done.reduce((s, o) => s + (o.readyAt! - o.createdAt), 0) / done.length / 60_000 : 0;
   const late = active.filter((o) => o.status !== "ready" && minsSince(o.createdAt, now) >= 15).length;
+  const newKey = active.filter((o) => o.status === "new").map((o) => o.id).join(",");
+  const newIds = useMemo(() => (newKey ? newKey.split(",") : []), [newKey]);
+  const sound = useNewOrderChime(newIds);
 
   return (
     <div className="-mx-4 -my-6 min-h-[calc(100vh-4rem)] bg-[#1c1714] px-4 py-6 md:-mx-8 md:px-8">
@@ -72,6 +131,10 @@ export default function Kitchen() {
           <span className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm text-white"><Flame size={16} className="text-[#F5C77E]" /> {active.length} active</span>
           <span className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm text-white"><Timer size={16} className="text-[#F5C77E]" /> Avg {avgPrep.toFixed(0)} min</span>
           {late > 0 && <span className="flex items-center gap-2 rounded-xl bg-brand-red px-3 py-2 text-sm font-semibold text-white">{late} running late</span>}
+          <button onClick={sound.toggle} aria-pressed={sound.on} title={sound.on ? "Chime plays when a new order arrives" : "Sound is off"}
+            className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold", sound.on ? "bg-white/10 text-white" : "bg-white/5 text-white/50")}>
+            {sound.on ? <Bell size={15} className="text-[#F5C77E]" /> : <BellOff size={15} />} Sound {sound.on ? "on" : "off"}
+          </button>
           <button onClick={() => document.documentElement.requestFullscreen?.()} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-brand-ink"><Maximize2 size={15} /> Full screen</button>
         </div>
       </div>

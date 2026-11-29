@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Bell, CheckCircle2, ChefHat, Compass, Info, LogOut, Menu as MenuIcon, X } from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle2, ChefHat, Compass, Info, LogOut, Menu as MenuIcon, Search, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ACCESS, roleInfo } from "@/lib/roles";
 import { useStore } from "@/lib/store";
 import { cn, money, timeOf } from "@/lib/utils";
+import { CommandPalette } from "./CommandPalette";
 import { ALL_NAV, NAV } from "./nav";
 import { Tour } from "./Tour";
 
@@ -28,8 +29,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [drawer, setDrawer] = useState(false);
   const [tour, setTour] = useState(false);
+  const [palette, setPalette] = useState(false);
 
   useEffect(() => setReady(true), []);
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((v) => !v); }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+  useEffect(() => setPalette(false), [pathname]);
   useEffect(() => {
     if (ready && !session) router.replace("/");
   }, [ready, session, router]);
@@ -67,8 +77,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <button className="rounded-lg p-1 text-brand-muted lg:hidden" onClick={() => setDrawer(false)} aria-label="Close menu"><X size={20} /></button>
         </div>
-        <div className="mx-5 mb-2 rounded-xl bg-brand-wheat px-3 py-2 text-xs text-brand-coffee">
-          <span className="font-semibold">HQ</span> · Café management
+        <div className="mx-5 mb-2 flex items-center justify-between rounded-xl bg-brand-wheat px-3 py-2 text-xs text-brand-coffee">
+          <span><span className="font-semibold">HQ</span> · Café management</span>
+          <span className="rounded-md bg-white/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-muted">{roleInfo(session.role).title}</span>
         </div>
         <nav className="flex-1 overflow-y-auto px-3 pb-4 scrollbar-thin">
           {NAV.map((sec) => {
@@ -97,26 +108,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="border-t border-brand-beige/60 px-5 py-3 text-[11px] text-brand-muted">
-          Built with <span className="text-brand-red">♥</span> by <a href="https://brioways.com" target="_blank" rel="noreferrer" className="font-semibold text-brand-ink hover:text-brand-red">Brioways</a>
+        <div className="flex items-center justify-between border-t border-brand-beige/60 px-5 py-3 text-[11px] text-brand-muted">
+          <span>Wafflesome HQ <span className="text-brand-muted/70">v0.2</span></span>
+          <span>by <a href="https://brioways.com" target="_blank" rel="noreferrer" className="font-semibold text-brand-ink hover:text-brand-red">Brioways</a></span>
         </div>
       </aside>
       {drawer && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => setDrawer(false)} />}
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-[264px]">
-        <TopBar onMenu={() => setDrawer(true)} onTour={() => setTour(true)} />
+        <TopBar onMenu={() => setDrawer(true)} onTour={() => setTour(true)} onSearch={() => setPalette(true)} />
         <main className={cn("mx-auto w-full flex-1 px-4 py-6 md:px-8", kitchenMode ? "max-w-none" : "max-w-[1400px]")}>
           {denied ? <NoAccess /> : children}
         </main>
       </div>
       <Toaster />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
       <Tour open={tour} onClose={() => { setTour(false); useStore.getState().setTourSeen(true); }} />
     </div>
   );
 }
 
-function TopBar({ onMenu, onTour }: { onMenu: () => void; onTour: () => void }) {
+function TopBar({ onMenu, onTour, onSearch }: { onMenu: () => void; onTour: () => void; onSearch: () => void }) {
   const session = useStore((s) => s.session)!;
   const logout = useStore((s) => s.logout);
   const ingredients = useStore((s) => s.ingredients);
@@ -126,6 +139,8 @@ function TopBar({ onMenu, onTour }: { onMenu: () => void; onTour: () => void }) 
   const router = useRouter();
   const now = useNow();
   const [open, setOpen] = useState(false);
+  const [isMac, setIsMac] = useState(true);
+  useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
 
   const alerts = useMemo(() => {
     const a: { icon: ReactNode; text: string; href: string; tone: string }[] = [];
@@ -156,6 +171,11 @@ function TopBar({ onMenu, onTour }: { onMenu: () => void; onTour: () => void }) 
           <span className="text-sm text-brand-muted">· {new Date(now).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}, {timeOf(now)}</span>
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <button onClick={onSearch} className="flex items-center gap-2 rounded-xl border border-brand-beige bg-white p-2.5 text-sm text-brand-muted hover:bg-brand-wheat md:min-w-[220px] md:px-3 md:py-2" aria-label="Search">
+            <Search size={16} />
+            <span className="hidden md:inline">Search or jump to…</span>
+            <kbd className="ml-auto hidden rounded border border-brand-beige bg-brand-cream px-1.5 text-[11px] font-medium md:inline">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+          </button>
           <button onClick={onTour} className="btn-ghost hidden !px-3 !py-2 md:inline-flex"><Compass size={16} /> Guide</button>
           <div className="relative">
             <button onClick={() => setOpen((v) => !v)} className="relative rounded-xl border border-brand-beige bg-white p-2.5 hover:bg-brand-wheat" aria-label="Alerts">

@@ -27,6 +27,17 @@ body {
   background-size: 28px 28px;
 }
 
+::selection { background: rgba(196, 53, 49, 0.18); }
+
+/* Clear keyboard focus for buttons and links (mouse clicks stay clean) */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #c43531;
+  outline-offset: 2px;
+}
+
 .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: #e2d1bc; border-radius: 6px; }
 
@@ -44,7 +55,7 @@ body {
   .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-brand-muted; }
   .card { @apply rounded-2xl border border-brand-beige/70 bg-white shadow-card; }
   .th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-brand-muted; }
-  .td { @apply px-4 py-3 text-sm; }
+  .td { @apply px-4 py-3 text-sm tabular-nums; }
 }
 
 @keyframes pop-in {
@@ -58,6 +69,10 @@ body {
   100% { box-shadow: 0 0 0 10px rgba(196, 53, 49, 0); }
 }
 .pulse-ring { animation: pulse-ring 1.4s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
 
 @media print {
   .no-print { display: none !important; }

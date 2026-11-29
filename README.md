@@ -35,9 +35,9 @@ The PIN can be left empty in the demo.
 ## What's inside
 
 - **Dashboard**: today's sales, money spent, profit and orders; sales by hour; cash/UPI/card split; 30-day trend; best sellers; stock alerts; AI suggestions.
-- **Take Order (POS)**: table map, menu, notes for the kitchen, loyalty customers, bill with GST, discounts, UPI QR, cash change, printable receipt.
-- **Kitchen Screen**: live tickets with timers (New → Cooking → Ready); late orders turn red.
-- **Orders & Bills**: every bill today; cancel (stock is returned); Excel export.
+- **Take Order (POS)**: table map, move an order to another table, menu, quick or typed notes for the kitchen, loyalty customers, bill with GST, discounts, UPI QR, cash change, printable receipt.
+- **Kitchen Screen**: live tickets with timers (New → Cooking → Ready); late orders turn red; chime on new orders (can be muted).
+- **Orders & Bills**: every bill today; search by bill, table, item or guest; cancel with a required reason (who, when and why are saved and exported); Excel export.
 - **Cash Counter**: expected cash vs counted notes; day-end closing history.
 - **Menu & Prices**: recipe-based cost and margin per item; Star / Hidden gem / Rethink labels; sold-out toggle.
 - **Stock**: stock is used up automatically from recipes on every order; days-left estimate; one-click re-order (purchase orders by vendor); wastage log.
@@ -49,6 +49,8 @@ The PIN can be left empty in the demo.
 - **All Outlets**: compare all 7 outlets.
 - **AI Assistant**: ask questions (English/Hinglish), suggestions, tomorrow's forecast and prep list.
 - **Logins & Access**: role permissions matrix; reset demo data.
+- **Search anywhere (⌘K / Ctrl+K)**: jump to any page, open a table, find a bill by number or a customer by name/phone, or start a takeaway/Zomato/Swiggy order. Only shows what the logged-in role can access.
+- **Shortcuts on Take Order**: press `/` to search the menu, `Enter` adds the first match, `Esc` clears.
 
 ## Notes on the prototype
 
