@@ -1,7 +1,8 @@
 "use client";
 
-import { Bike, Check, ChefHat, Minus, Plus, Receipt as ReceiptIcon, Search, ShoppingBag, StickyNote, Trash2, UserPlus, Utensils, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowLeftRight, Bike, Check, ChefHat, Minus, Plus, Receipt as ReceiptIcon, Search, ShoppingBag, StickyNote, Trash2, UserPlus, Utensils, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNow } from "@/components/AppShell";
 import { BillModal } from "@/components/BillModal";
 import { Badge, Modal } from "@/components/ui";
@@ -24,7 +25,11 @@ const STATUS_TEXT: Record<string, { label: string; tone: "red" | "amber" | "gree
   served: { label: "Eating", tone: "blue" },
 };
 
-export default function POS() {
+export default function POSPage() {
+  return <Suspense><POS /></Suspense>;
+}
+
+function POS() {
   const s = useStore();
   const now = useNow(15_000);
   const role = s.session!.role;
@@ -39,6 +44,31 @@ export default function POS() {
   const [custOpen, setCustOpen] = useState(false);
   const [billing, setBilling] = useState<Order | null>(null);
   const [mobileCart, setMobileCart] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [customNote, setCustomNote] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const params = useSearchParams();
+
+  // Deep links from the ⌘K search: /pos?table=T4 or /pos?channel=takeaway
+  useEffect(() => {
+    const t = params.get("table");
+    const ch = params.get("channel") as Channel | null;
+    if (t && TABLES.some((x) => x.id === t)) { setChannel("dine-in"); setTableId(t); setCart([]); setCustomerId(undefined); }
+    else if (ch && CHANNELS.some((c) => c.k === ch)) { setChannel(ch); setTableId(null); setCart([]); }
+  }, [params]);
+
+  // Press "/" anywhere on this page to jump to menu search.
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable))) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
 
   const openOrders = s.orders.filter((o) => !["paid", "cancelled"].includes(o.status));
   const tableOrder = (id: string) => openOrders.find((o) => o.tableId === id);
@@ -83,7 +113,14 @@ export default function POS() {
           <p className="font-display text-lg font-semibold">
             {channel === "dine-in" ? (tableId ? `Table ${tableId}` : "Choose a table") : CHANNELS.find((c) => c.k === channel)!.label}
           </p>
-          {current && <Badge tone={STATUS_TEXT[current.status]?.tone}>{STATUS_TEXT[current.status]?.label}</Badge>}
+          <div className="flex items-center gap-1.5">
+            {current && <Badge tone={STATUS_TEXT[current.status]?.tone}>{STATUS_TEXT[current.status]?.label}</Badge>}
+            {current && (
+              <button onClick={() => setMoveOpen(true)} className="flex items-center gap-1 rounded-lg border border-brand-beige px-2 py-1 text-xs font-medium text-brand-muted hover:bg-brand-wheat hover:text-brand-ink" title="Move this order to another table">
+                <ArrowLeftRight size={13} /> Move
+              </button>
+            )}
+          </div>
         </div>
         <button onClick={() => setCustOpen(true)} className="mt-2 flex w-full items-center gap-2 rounded-xl bg-brand-cream px-3 py-2 text-left text-sm hover:bg-brand-wheat">
           <UserPlus size={16} className="text-brand-brown" />
@@ -236,7 +273,11 @@ export default function POS() {
               <p className="font-display text-lg font-semibold">Menu</p>
               <div className="relative sm:ml-auto sm:w-64">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search items…" className="input !py-2 pl-9" />
+                <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => {
+                  if (e.key === "Escape") { setQ(""); e.currentTarget.blur(); }
+                  if (e.key === "Enter") { const first = items.find((m) => m.available); if (first) { add(first.id); setQ(""); } }
+                }} placeholder="Search items…" className="input !py-2 pl-9 pr-10" />
+                <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-brand-beige bg-brand-cream px-1.5 text-[11px] font-medium text-brand-muted sm:block">/</kbd>
               </div>
             </div>
             <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-thin">
@@ -285,13 +326,50 @@ export default function POS() {
       )}
 
       {/* Note modal */}
-      <Modal open={noteFor !== null} onClose={() => setNoteFor(null)} title="Note for the kitchen">
+      <Modal open={noteFor !== null} onClose={() => { setNoteFor(null); setCustomNote(""); }} title="Note for the kitchen">
+        <form className="mb-4 flex gap-2" onSubmit={(e) => {
+          e.preventDefault();
+          const n = customNote.trim();
+          if (!n) return;
+          setCart((c) => c.map((l, k) => (k === noteFor ? { ...l, note: n } : l)));
+          setNoteFor(null); setCustomNote("");
+        }}>
+          <input autoFocus className="input" maxLength={60} placeholder="Type a note, e.g. no nuts" value={customNote} onChange={(e) => setCustomNote(e.target.value)} />
+          <button className="btn-primary shrink-0" disabled={!customNote.trim()}>Save</button>
+        </form>
+        <p className="label">Quick notes</p>
         <div className="flex flex-wrap gap-2">
           {["Less sweet", "Extra crispy", "No whipped cream", "Extra sauce", "Oat milk", "Extra hot", "Cut in 4", "Pack separately"].map((n) => (
             <button key={n} onClick={() => { setCart((c) => c.map((l, k) => (k === noteFor ? { ...l, note: n } : l))); setNoteFor(null); }} className="rounded-xl border border-brand-beige px-3 py-2 text-sm hover:bg-brand-wheat">{n}</button>
           ))}
           <button onClick={() => { setCart((c) => c.map((l, k) => (k === noteFor ? { ...l, note: undefined } : l))); setNoteFor(null); }} className="rounded-xl px-3 py-2 text-sm text-brand-red">Remove note</button>
         </div>
+      </Modal>
+
+      {/* Move table modal */}
+      <Modal open={moveOpen && !!current} onClose={() => setMoveOpen(false)} title={`Move Table ${tableId} to…`}>
+        <p className="mb-3 text-sm text-brand-muted">Pick a free table. The order, its kitchen status and the running bill move with it.</p>
+        {["Ground Floor", "First Floor"].map((zone) => (
+          <div key={zone} className="mb-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-muted">{zone}</p>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+              {TABLES.filter((t) => t.zone === zone).map((t) => {
+                const busy = !!tableOrder(t.id);
+                return (
+                  <button key={t.id} disabled={busy} onClick={() => {
+                    if (!current) return;
+                    s.moveTable(current.id, t.id);
+                    s.toast(`Order #${current.no} moved from Table ${tableId} to Table ${t.id}`, "info");
+                    setTableId(t.id); setMoveOpen(false);
+                  }} className={cn("rounded-xl border-2 p-2 text-left transition", busy ? "cursor-not-allowed border-dashed border-brand-beige bg-brand-cream opacity-50" : "border-brand-beige bg-white hover:border-brand-red")}>
+                    <p className="font-display text-lg font-bold leading-none">{t.label}</p>
+                    <p className="mt-1 text-[11px] text-brand-muted">{busy ? "In use" : `${t.seats} seats`}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </Modal>
 
       {/* Customer modal */}

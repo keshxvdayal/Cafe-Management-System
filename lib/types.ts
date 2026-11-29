@@ -58,6 +58,9 @@ export interface Order {
   discountPct: number;
   customerId?: string;
   takenBy: string;
+  cancelReason?: string;
+  cancelledBy?: string;
+  cancelledAt?: number;
 }
 
 export interface Table {

@@ -55,7 +55,7 @@ export function Stat({
           {icon && <span className={cn("grid h-9 w-9 place-items-center rounded-xl", tone === "default" || tone === "green" ? "bg-brand-wheat text-brand-brown" : "bg-white/15 text-white")}>{icon}</span>}
         </div>
       </div>
-      <p className="mt-2 font-display text-[30px] font-bold leading-none tracking-tight">{value}</p>
+      <p className="mt-2 font-display text-[30px] font-bold leading-none tracking-tight tabular-nums">{value}</p>
       {(hint || delta) && (
         <div className={cn("mt-2.5 flex flex-wrap items-center gap-2 text-xs", muted)}>
           {delta && (

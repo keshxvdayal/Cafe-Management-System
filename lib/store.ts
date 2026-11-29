@@ -54,7 +54,8 @@ interface State extends Data {
   addToOrder: (orderId: string, lines: OrderLine[]) => void;
   setOrderStatus: (orderId: string, status: OrderStatus) => void;
   payOrder: (orderId: string, payment: PayMode, discountPct: number, customerId?: string) => void;
-  cancelOrder: (orderId: string) => void;
+  cancelOrder: (orderId: string, reason: string, by: string) => void;
+  moveTable: (orderId: string, toTableId: string) => void;
 
   toggleItem: (id: string) => void;
   updateItem: (id: string, patch: Partial<MenuItem>) => void;
@@ -176,11 +177,16 @@ export const useStore = create<State>()(
               : s.customers,
           };
         }),
-      cancelOrder: (orderId) =>
+      cancelOrder: (orderId, reason, by) =>
         set((s) => {
           const order = s.orders.find((o) => o.id === orderId)!;
-          return { orders: s.orders.map((o) => (o.id === orderId ? { ...o, status: "cancelled" } : o)), ingredients: deduct(s.ingredients, order.lines, -1) };
+          return {
+            orders: s.orders.map((o) => (o.id === orderId ? { ...o, status: "cancelled", cancelReason: reason, cancelledBy: by, cancelledAt: Date.now() } : o)),
+            ingredients: deduct(s.ingredients, order.lines, -1),
+          };
         }),
+      moveTable: (orderId, toTableId) =>
+        set((s) => ({ orders: s.orders.map((o) => (o.id === orderId ? { ...o, tableId: toTableId } : o)) })),
 
       toggleItem: (id) => set((s) => ({ menu: s.menu.map((m) => (m.id === id ? { ...m, available: !m.available } : m)) })),
       updateItem: (id, patch) => set((s) => ({ menu: s.menu.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
